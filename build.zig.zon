@@ -4,6 +4,18 @@
     .fingerprint = 0xdfa03198672969dd,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
+        .freetype = .{
+            .url = "git+https://github.com/Hato1125/freetype.git#847d037c606600c81d5f247a080b4c175bc40cfb",
+            .hash = "freetype-2.14.3-C3-WdYSKAABXaK1SL3VQ2Eir9BvC5H_I2rXCL6n_bcAY",
+        },
+        .harfbuzz = .{
+            .url = "git+https://github.com/allyourcodebase/harfbuzz.git#d055840ecefefcd57f5ddeb2fa8c83fafed1a40b",
+            .hash = "harfbuzz-14.1.0-Ip1VAuGZAAC1jdxPHOMPoHyi-50Hm_q4bveaVflELHGw",
+        },
+        .libunibreak = .{
+            .url = "https://github.com/adah1972/libunibreak/archive/refs/tags/libunibreak_7_0.tar.gz",
+            .hash = "N-V-__8AAGrzJABrqVC-jAIdNgdUpt74uCKdc5i9rj-j0_NG",
+        },
         .zlinter = .{
             .url = "git+https://github.com/KurtWagner/zlinter?ref=0.17.x#e1f92a1159a36fa301730596f742d0f66e60908d",
             .hash = "zlinter-0.0.1-OjQ08aZsFgB3c_awcIosz3PylM-2Xui24XuPsEONY3n1",

@@ -4,11 +4,72 @@ pub fn build(builder: *std.Build) void {
     const target = builder.standardTargetOptions(.{});
     const optimize = builder.standardOptimizeOption(.{});
 
+    // Built from source, so that nothing has to be installed. Unoptimized,
+    // laying text out and drawing glyphs takes about twice as long.
+    const library_optimize: std.lang.Optimize =
+        if (optimize == .debug) .fast else optimize;
+    const freetype = builder.dependency("freetype", .{
+        .target = target,
+        .optimize = library_optimize,
+        // The bitmaps of color emoji are stored as PNG.
+        .@"enable-libpng" = true,
+    });
+    const harfbuzz = builder.dependency("harfbuzz", .{
+        .target = target,
+        .optimize = library_optimize,
+    });
+    const unibreak_source = builder.dependency("libunibreak", .{}).path("src");
+    const unibreak = builder.addLibrary(.{
+        .name = "unibreak",
+        .linkage = .static,
+        .root_module = builder.createModule(.{
+            .target = target,
+            .optimize = library_optimize,
+            .link_libc = true,
+        }),
+    });
+    unibreak.root_module.addCSourceFiles(.{
+        .root = unibreak_source,
+        .files = &.{
+            "unibreakbase.c",
+            "unibreakdef.c",
+            "linebreak.c",
+            "linebreakdata.c",
+            "linebreakdef.c",
+            "eastasianwidthdef.c",
+            "emojidef.c",
+            "graphemebreak.c",
+            "wordbreak.c",
+        },
+    });
+
+    const translate_text = builder.addTranslateC(.{
+        .root_source_file = builder.path("src/text.h"),
+        .target = target,
+        .optimize = optimize,
+    });
+    // The packages wrap the original sources, which hold the headers.
+    const freetype_source = freetype.builder.dependency("freetype", .{});
+    const harfbuzz_source = harfbuzz.builder.dependency("harfbuzz", .{});
+    translate_text.addIncludePath(freetype_source.path("include"));
+    translate_text.addIncludePath(harfbuzz_source.path("src"));
+    translate_text.addIncludePath(unibreak_source);
+
     const module = builder.addModule("gfx", .{
         .root_source_file = builder.path("src/root.zig"),
         .target = target,
         .optimize = optimize,
+        .link_libc = true,
+        .imports = &.{
+            .{
+                .name = "ft",
+                .module = translate_text.createModule(),
+            },
+        },
     });
+    module.linkLibrary(harfbuzz.artifact("harfbuzz"));
+    module.linkLibrary(freetype.artifact("freetype"));
+    module.linkLibrary(unibreak);
 
     const unit_tests = builder.addTest(.{
         .root_module = module,
