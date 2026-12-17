@@ -55,6 +55,11 @@ pub fn build(builder: *std.Build) void {
     translate_text.addIncludePath(harfbuzz_source.path("src"));
     translate_text.addIncludePath(unibreak_source);
 
+    const vulkan_headers = builder.dependency("vulkan_headers", .{});
+    const vulkan = builder.dependency("vulkan", .{
+        .registry = vulkan_headers.path("registry/vk.xml"),
+    });
+
     const module = builder.addModule("gfx", .{
         .root_source_file = builder.path("src/root.zig"),
         .target = target,
@@ -65,11 +70,32 @@ pub fn build(builder: *std.Build) void {
                 .name = "ft",
                 .module = translate_text.createModule(),
             },
+            .{
+                .name = "vulkan",
+                .module = vulkan.module("vulkan-zig"),
+            },
         },
     });
     module.linkLibrary(harfbuzz.artifact("harfbuzz"));
     module.linkLibrary(freetype.artifact("freetype"));
     module.linkLibrary(unibreak);
+
+    const sdf = @embedFile("src/shaders/sdf.wgsl");
+    const shaders = builder.addWriteFiles();
+    inline for (.{
+        .{ "rect", sdf ++ @embedFile("src/shaders/rect.wgsl") },
+        .{ "blur", @embedFile("src/shaders/blur.wgsl") },
+        .{ "composite", sdf ++ @embedFile("src/shaders/composite.wgsl") },
+        .{ "quad", @embedFile("src/shaders/quad.wgsl") },
+    }) |shader| {
+        const name, const source = shader;
+        const naga = builder.addSystemCommand(&.{"naga"});
+        naga.addFileArg(shaders.add(name ++ ".wgsl", source));
+        const spirv = naga.addOutputFileArg(name ++ ".spv");
+        module.addAnonymousImport(name ++ ".spv", .{
+            .root_source_file = spirv,
+        });
+    }
 
     const unit_tests = builder.addTest(.{
         .root_module = module,
