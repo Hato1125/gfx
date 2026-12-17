@@ -1,5 +1,10 @@
 const std = @import("std");
 
+const canvas = @import("canvas.zig");
+pub const Canvas = canvas.Canvas;
+pub const Error = canvas.Error;
+pub const Frame = canvas.Frame;
+pub const Options = canvas.Options;
 pub const Color = @import("color.zig").Color;
 const effect = @import("effect.zig");
 pub const Blur = effect.Blur;
@@ -41,6 +46,7 @@ pub const Variation = text.Variation;
 
 test {
     std.testing.refAllDecls(@This());
+    std.testing.refAllDecls(Canvas);
     std.testing.refAllDecls(TextLayout);
     std.testing.refAllDecls(TextSystem);
 }
