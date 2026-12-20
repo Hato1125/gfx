@@ -498,6 +498,21 @@ pub const Canvas = struct {
         };
     }
 
+    // Whether something drawn at `box` now would be seen, so that work for
+    // what is scrolled away can be left out.
+    pub fn shows(self: *const Canvas, box: Bounds) bool {
+        const state = self.states[self.depth];
+        const left = state.x + box.x * self.scale;
+        const top = state.y + box.y * self.scale;
+
+        return !state.hides(
+            left,
+            top,
+            left + box.width * self.scale,
+            top + box.height * self.scale,
+        );
+    }
+
     pub fn image(self: *Canvas, picture: Picture) void {
         const state = self.states[self.depth];
         const s = self.scale;
