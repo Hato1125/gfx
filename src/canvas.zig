@@ -59,6 +59,8 @@ pub const Options = struct {
     surface: Surface,
     // Has to outlive the canvas.
     texts: ?*TextSystem = null,
+    // Shows what is behind the window through the parts left unpainted.
+    transparent: bool = false,
 };
 
 pub const Frame = struct {
@@ -211,7 +213,11 @@ pub const Canvas = struct {
 
         return .{
             .allocator = allocator,
-            .backend = try .init(allocator, options.surface),
+            .backend = try .init(
+                allocator,
+                options.surface,
+                options.transparent,
+            ),
             .texts = texts,
             .owns_texts = owns_texts,
             .layers = layers,

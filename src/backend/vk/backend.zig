@@ -263,11 +263,15 @@ pub const Backend = struct {
     open: usize = 0,
     layers: [max_depth]Open = undefined,
 
-    pub fn init(allocator: std.mem.Allocator, surface: Surface) Error!Backend {
+    pub fn init(
+        allocator: std.mem.Allocator,
+        surface: Surface,
+        transparent: bool,
+    ) Error!Backend {
         const gpu = try Gpu.create(allocator, surface);
         errdefer gpu.destroy();
 
-        const swapchain: Swapchain = try .init(gpu);
+        const swapchain: Swapchain = try .init(gpu, transparent);
         var pipelines: Pipelines = try .init(gpu, swapchain.format.format);
         errdefer pipelines.deinit(gpu);
 

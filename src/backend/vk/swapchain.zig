@@ -32,8 +32,9 @@ pub const Swapchain = struct {
     height: u32 = 0,
     vsync: bool = true,
     stale: bool = true,
+    transparent: bool,
 
-    pub fn init(gpu: *Gpu) Error!Swapchain {
+    pub fn init(gpu: *Gpu, transparent: bool) Error!Swapchain {
         const instance = gpu.instance;
         const formats = try instance.getPhysicalDeviceSurfaceFormatsAllocKHR(
             gpu.physical,
@@ -53,11 +54,19 @@ pub const Swapchain = struct {
             for (formats) |offered| {
                 const matches = offered.format == format and
                     offered.color_space == .srgb_nonlinear_khr;
-                if (matches) return .{ .format = offered };
+                if (matches) {
+                    return .{
+                        .format = offered,
+                        .transparent = transparent,
+                    };
+                }
             }
         }
 
-        return .{ .format = formats[0] };
+        return .{
+            .format = formats[0],
+            .transparent = transparent,
+        };
     }
 
     pub fn deinit(self: *Swapchain, gpu: *Gpu) void {
@@ -128,7 +137,10 @@ pub const Swapchain = struct {
             },
             .image_sharing_mode = .exclusive,
             .pre_transform = found.current_transform,
-            .composite_alpha = compositeAlpha(found.supported_composite_alpha),
+            .composite_alpha = compositeAlpha(
+                found.supported_composite_alpha,
+                self.transparent,
+            ),
             .present_mode = mode,
             .clipped = .true,
             .old_swapchain = old,
@@ -287,7 +299,10 @@ fn imageCount(
 
 fn compositeAlpha(
     supported: vk.CompositeAlphaFlagsKHR,
+    transparent: bool,
 ) vk.CompositeAlphaFlagsKHR {
+    if (transparent and supported.pre_multiplied_khr)
+        return .{ .pre_multiplied_khr = true };
     if (supported.opaque_khr) return .{ .opaque_khr = true };
     if (supported.inherit_khr) return .{ .inherit_khr = true };
     if (supported.pre_multiplied_khr) return .{ .pre_multiplied_khr = true };
