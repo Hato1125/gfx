@@ -177,6 +177,8 @@ const Request = struct {
 };
 
 const Face = struct {
+    path: []const u8,
+    index: u32,
     face: ft.FT_Face,
     shaper: *ft.hb_font_t,
     fixed: bool,
@@ -321,6 +323,7 @@ pub const System = struct {
         for (self.faces.items) |face| {
             ft.hb_font_destroy(face.shaper);
             _ = ft.FT_Done_Face(face.face);
+            allocator.free(face.path);
         }
 
         self.faces.deinit(allocator);
@@ -333,6 +336,15 @@ pub const System = struct {
         path: [:0]const u8,
         options: FontOptions,
     ) Error!Font {
+        for (self.faces.items, 0..) |existing, slot| {
+            const same = existing.index == options.index and std.mem.eql(
+                u8,
+                existing.path,
+                path,
+            );
+            if (same) return @fromBackingInt(@intCast(slot));
+        }
+
         var face: ft.FT_Face = null;
         const index: c_long = @intCast(options.index);
         if (ft.FT_New_Face(self.library, path.ptr, index, &face) != 0)
@@ -344,6 +356,9 @@ pub const System = struct {
             return error.HarfBuzz;
         errdefer ft.hb_font_destroy(shaper);
 
+        const owned_path = try self.allocator.dupe(u8, path);
+        errdefer self.allocator.free(owned_path);
+
         const color = flags & ft.FT_FACE_FLAG_COLOR != 0;
         const color_flags: c_int = @intCast(load_flags | ft.FT_LOAD_COLOR);
 
@@ -353,6 +368,8 @@ pub const System = struct {
         );
 
         var loaded: Face = .{
+            .path = owned_path,
+            .index = options.index,
             .face = face,
             .shaper = shaper,
             .fixed = flags & ft.FT_FACE_FLAG_SCALABLE == 0 and
